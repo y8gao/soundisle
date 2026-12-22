@@ -7,7 +7,7 @@
 ![MIT](https://img.shields.io/badge/license-MIT-2F7D6A)
 ![Universal](https://img.shields.io/badge/Intel%20%2B%20Apple%20Silicon-universal-2F7D6A)
 
-A native macOS player built for **listening to your local music while working**: fast to open, light on resources, and quiet by design. It scans folders recursively, manages playlists, lives in the menu bar, supports a mini player and floating desktop lyrics, repairs tags and garbled text, organizes files by tags, and transcodes non-native formats in the background.
+A native macOS player built for **listening to your local music while working**: fast to open, light on resources, and quiet by design. It scans folders recursively, manages playlists, lives in the menu bar, supports a mini player and floating desktop lyrics, repairs tags and garbled text, organizes files by tags, and transcodes non-native formats in the background. The main window, lyrics page and mini player all use the current cover artwork as a full-window frosted backdrop, falling back to the theme gradient when there is no cover.
 
 ## Screenshots
 
@@ -16,10 +16,15 @@ A native macOS player built for **listening to your local music while working**:
 
 Scan folders recursively, read tags, artwork and durations, and sort by title, artist, album or length. The sidebar holds the library, folders and playlists.
 
+### Cover backdrop: the current song lights the whole window
+![Cover backdrop](docs/screenshots/backdrop-en.png)
+
+The track list, lyrics page and mini player share one treatment: the whole cover is cropped to fill the window, blurred into a color field, and combined with a theme veil whose strength adapts to the cover's average color so text stays readable in both light and dark themes. Without artwork (or while it loads), the theme gradient is the fallback. The top bar, sidebar and player bar no longer draw separate panels or divider lines; the window reads as one continuous frosted surface.
+
 ### Mini player: for working
 ![Mini player](docs/screenshots/mini-en.png)
 
-Switching to the mini player tucks the main window away and leaves a small always-available strip that never steals focus. It shows the current lyric line and has a desktop-lyrics toggle.
+Switching to the mini player tucks the main window away and leaves a small always-available strip that never steals focus. The capsule reuses the same cover backdrop, theme-colored icons and adaptive opacity, with a tighter blur radius tuned for its 66pt height and a theme-tinted frosted fallback when there is no artwork. It shows the current lyric line and has a desktop-lyrics toggle.
 
 ### Desktop lyrics: sing along
 ![Desktop lyrics](docs/screenshots/overlay-en.png)
@@ -29,7 +34,7 @@ Lyrics float transparently over the desktop. Drag them, resize from the edge, or
 ### Lyrics page
 ![Lyrics page](docs/screenshots/lyrics-en.png)
 
-Click the cover in the player bar to switch between the track list and the full lyrics page. Clicking any synced line seeks to that line; hovering shows a clickable band and a play triangle at the trailing edge.
+Click the cover in the player bar to switch between the track list and the full lyrics page. The lyrics page shares the full-window cover backdrop; clicking any synced line seeks to that line, and hovering shows a clickable band and a play triangle at the trailing edge.
 
 ### Light and dark themes
 | Light | Dark |
@@ -55,6 +60,7 @@ Six palettes — celadon, deep blue, morning, ink, berry and sea salt — follow
 
 - Drag in files or folders; recursive scan with tags, artwork and duration. Falls back to “Artist - Title” filenames when tags are missing.
 - All Music, Recently Added, folders, user playlists; search, sort and drag to reorder.
+- Selecting a sidebar section scrolls to the currently playing track automatically when it belongs to that list.
 - Sequential / repeat all / repeat one / shuffle; remembers the queue, track and position.
 
 ### Playback, menu bar and mini player
@@ -90,9 +96,10 @@ Six palettes — celadon, deep blue, morning, ink, berry and sea salt — follow
 
 ### Appearance
 
-- One frosted-glass material: a single light celadon gradient across the window; no stray white sidebar/player panels.
+- Cover backdrop with a theme-gradient fallback: the current cover is cropped, blurred and laid across the main window and mini player; an adaptive veil derived from the cover's average color keeps text readable, and tracks without artwork use the theme gradient.
+- Top bar, sidebar, player bar and content share one backdrop with no divider lines or separate panels; content buttons have no outlines or extra shadows, and cover art stays flat.
 - Six palettes + custom accent; light, dark or follow system.
-- Spectrum in the mini player and an optional faint spectrum under the main player bar.
+- The mini player uses the same theme-colored icons, hover and active states, and keeps its live spectrum.
 
 ## Download
 
