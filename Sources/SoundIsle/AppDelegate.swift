@@ -34,7 +34,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         menuBar = MenuBarController(
             model: model,
-            miniPlayer: miniPlayer,
             showMainWindow: { [weak self] in self?.showMainWindow() },
             showMiniPlayer: { [weak self] in self?.showMiniPlayer() }
         )
@@ -105,6 +104,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// because `WindowConfigurator` hides rather than destroys the window.
     func showMainWindow() {
         miniPlayer?.hide()
+        NSApp.unhide(nil)
         NSApp.activate(ignoringOtherApps: true)
         if let window = mainWindow ?? NSApp.windows.first(where: { isMainWindow($0) }) {
             mainWindow = window
@@ -159,6 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Mini mode: order the main window out (without closing it) and float the
     /// mini player. Returning to the main window goes through `showMainWindow`.
     func showMiniPlayer() {
+        NSApp.unhide(nil)
         model.clearSearchFocus()
         NSApp.windows.filter { isMainWindow($0) }.forEach { $0.makeFirstResponder(nil) }
         model.showMiniPlayer()

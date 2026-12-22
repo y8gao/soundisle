@@ -5,6 +5,9 @@
 "播放（空格）" = "Play (Space)";
 "上一首（⌘←）" = "Previous (⌘←)";
 "下一首（⌘→）" = "Next (⌘→)";
+"主窗口" = "Main Window";
+"迷你窗口" = "Mini Player";
+"桌面歌词" = "Desktop Lyrics";
 "返回主窗口" = "Show Main Window";
 "迷你模式" = "Mini Player";
 "隐藏歌词" = "Hide Lyrics";

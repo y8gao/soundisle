@@ -6,7 +6,6 @@ import SoundIsleCore
 @MainActor
 final class MenuBarController: NSObject, NSMenuDelegate {
     private let model: AppModel
-    private let miniPlayer: MiniPlayerWindowController
     private let showMainWindow: () -> Void
     private let showMiniPlayer: () -> Void
     private let menu = NSMenu()
@@ -14,12 +13,10 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     init(
         model: AppModel,
-        miniPlayer: MiniPlayerWindowController,
         showMainWindow: @escaping () -> Void,
         showMiniPlayer: @escaping () -> Void
     ) {
         self.model = model
-        self.miniPlayer = miniPlayer
         self.showMainWindow = showMainWindow
         self.showMiniPlayer = showMiniPlayer
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -67,19 +64,19 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         addItem(L("下一首（⌘→）"), action: #selector(next))
         menu.addItem(.separator())
 
-        // One toggle instead of two items: the mini and the main window are
-        // mutually exclusive, so the label names the destination.
-        if miniPlayer.isVisible {
-            addItem(L("返回主窗口"), action: #selector(showMainFromMenu))
-        } else {
-            addItem(L("迷你模式"), action: #selector(showMiniFromMenu))
-        }
-        menu.addItem(.separator())
+        // One checkbox per surface: ticked means it is on screen now. The
+        // main window and the mini player are exclusive, so at most one of
+        // them is ticked; the desktop lyrics can ride along with either.
+        // A hidden app (⌘H) counts as nothing on screen even though the
+        // window flags still say otherwise.
+        let appHidden = NSApp.isHidden
+        let mainItem = addItem(L("主窗口"), action: #selector(toggleMainFromMenu))
+        mainItem.state = (model.isMainWindowOnScreen && !appHidden) ? .on : .off
 
-        let lyricsItem = addItem(
-            model.isLyricsVisible ? L("隐藏桌面歌词") : L("显示桌面歌词"),
-            action: #selector(toggleLyrics)
-        )
+        let miniItem = addItem(L("迷你窗口"), action: #selector(toggleMiniFromMenu))
+        miniItem.state = (model.isMiniPlayerVisible && !appHidden) ? .on : .off
+
+        let lyricsItem = addItem(L("桌面歌词"), action: #selector(toggleLyrics))
         lyricsItem.state = model.isLyricsVisible ? .on : .off
         menu.addItem(.separator())
 
@@ -121,12 +118,20 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         model.next()
     }
 
-    @objc private func showMainFromMenu() {
-        showMainWindow()
+    @objc private func toggleMainFromMenu() {
+        if model.isMainWindowOnScreen && !NSApp.isHidden {
+            model.hideMainWindow()
+        } else {
+            showMainWindow()
+        }
     }
 
-    @objc private func showMiniFromMenu() {
-        showMiniPlayer()
+    @objc private func toggleMiniFromMenu() {
+        if model.isMiniPlayerVisible && !NSApp.isHidden {
+            model.toggleMiniPlayer()
+        } else {
+            showMiniPlayer()
+        }
     }
 
     @objc private func toggleLyrics() {
