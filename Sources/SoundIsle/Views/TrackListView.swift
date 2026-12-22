@@ -22,6 +22,9 @@ enum TrackColumns {
 struct TrackListView: View {
     @ObservedObject var model: AppModel
     @Environment(\.theme) private var theme
+    @FocusState private var focusedTrackID: UUID?
+    @State private var keyFocus = TrackKeyFocus()
+    @State private var returnKeyMonitor: Any?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -51,11 +54,14 @@ struct TrackListView: View {
                                 index: index,
                                 isCurrent: model.currentTrack?.id == track.id,
                                 isSelected: model.selectedTrackIDs.contains(track.id),
+                                isFocused: focusedTrackID == track.id,
                                 isPlaying: model.isPlaying,
                                 rowStyle: model.library.settings.rowStyle,
                                 artworkURL: model.library.artworkURL(for: track),
                                 onTap: { model.handleTrackClick(track.id) }
                             )
+                            .focusable()
+                            .focused($focusedTrackID, equals: track.id)
                             .onDrag {
                                 NSItemProvider(object: track.id.uuidString as NSString)
                             }
@@ -80,6 +86,33 @@ struct TrackListView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onChange(of: focusedTrackID) { newValue in
+            keyFocus.trackID = newValue
+        }
+        .onAppear { installReturnKeyMonitor() }
+        .onDisappear {
+            if let returnKeyMonitor { NSEvent.removeMonitor(returnKeyMonitor) }
+            returnKeyMonitor = nil
+            keyFocus.trackID = nil
+        }
+    }
+
+    /// The rows stay plain views so dragging them into playlists keeps
+    /// working. `.focusable()` puts them in the keyboard loop, and Return
+    /// activates the focused row through the same path as a click.
+    private func installReturnKeyMonitor() {
+        guard returnKeyMonitor == nil else { return }
+        let focus = keyFocus
+        let model = self.model
+        returnKeyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard let trackID = focus.trackID,
+                  event.keyCode == 36,
+                  event.modifierFlags
+                    .intersection([.command, .option, .control, .shift]).isEmpty,
+                  NSApp.modalWindow == nil else { return event }
+            model.handleTrackClick(trackID)
+            return nil
+        }
     }
 
     /// The lyrics page is a detail view; returning to the list should show the
@@ -132,6 +165,7 @@ struct TrackListView: View {
             .buttonStyle(.plain)
             .disabled(model.isScanning || model.folders.isEmpty)
             .help(L("重新扫描音乐文件夹"))
+            .accessibilityLabel(L("重新扫描音乐文件夹"))
         }
         .padding(.horizontal, 18)
         .padding(.top, 16)
@@ -269,6 +303,7 @@ struct TrackListView: View {
                 }
                 .buttonStyle(.plain)
                 .help(L("关闭"))
+                .accessibilityLabel(L("关闭"))
             }
             HStack(spacing: 12) {
                 Button(L("复制 brew install ffmpeg")) {
@@ -368,12 +403,19 @@ struct TrackListView: View {
 
 // MARK: - Row
 
+/// Keeps the focused row id available to the key monitor installed once in
+/// `onAppear`; a captured SwiftUI View would go stale as the list re-renders.
+private final class TrackKeyFocus {
+    var trackID: UUID?
+}
+
 private struct TrackRow: View {
     @Environment(\.theme) private var theme
     let track: Track
     let index: Int
     let isCurrent: Bool
     let isSelected: Bool
+    let isFocused: Bool
     let isPlaying: Bool
     let rowStyle: String
     let artworkURL: URL?
@@ -444,9 +486,24 @@ private struct TrackRow: View {
         .padding(.horizontal, TrackColumns.rowPadding)
         .frame(height: TrackColumns.rowHeight)
         .background(rowBackground, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(theme.accent.opacity(isFocused ? 0.75 : 0), lineWidth: 1)
+        )
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
         .onHover { isHovering = $0 }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAddTraits(isSelected || isCurrent ? .isSelected : [])
+        .accessibilityAction { onTap() }
+    }
+
+    private var accessibilityText: String {
+        let parts = [track.title, track.artist, track.album, TimeText.string(track.duration)]
+            .filter { !$0.isEmpty }
+        return ListFormatter.localizedString(byJoining: parts)
     }
 
     @ViewBuilder

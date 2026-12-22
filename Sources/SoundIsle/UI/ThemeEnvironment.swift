@@ -32,7 +32,7 @@ struct ThemePalette {
     /// Secondary text/icons stay subtle in dark mode but are raised on light
     /// backgrounds, where opacity 0.4–0.55 is only about 2.6–3.3:1 contrast.
     func mutedText(_ base: Double) -> Color {
-        text.opacity(isDark ? base : max(base, 0.62))
+        text.opacity(isDark ? base : max(base, 0.70))
     }
 
     init(preset: ThemePreset, tokens: ThemeTokens) {
@@ -177,6 +177,70 @@ extension View {
     /// every descendant reads `@Environment(\.theme)`.
     func soundIsleTheme(_ palette: ThemePalette) -> some View {
         environment(\.theme, palette)
+            .tint(palette.accent)
+    }
+}
+
+// MARK: - Artwork backdrop contrast
+
+/// Keeps the cover artwork behind the window from dragging the background
+/// into a luminance where the theme's text loses contrast. It composites the
+/// same two layers the backdrop draws (cover over the theme gradient, then a
+/// veil of the theme background over that) and binary-searches the smallest
+/// veil opacity that puts the result in the safe range. Pure math on sRGB
+/// channels so it is testable without rendering a window.
+enum ArtworkBackdropContrast {
+    static let darkLuminanceCeiling = 0.06
+    static let lightLuminanceFloor = 0.60
+
+    static func scrimAlpha(
+        cover: ThemeRGB,
+        base: ThemeRGB,
+        veil: ThemeRGB,
+        coverOpacity: Double,
+        isDark: Bool
+    ) -> Double {
+        let under = base.blended(
+            with: cover,
+            amount: min(max(coverOpacity, 0), 1)
+        )
+        let target = isDark ? darkLuminanceCeiling : lightLuminanceFloor
+        let initial = relativeLuminance(under)
+        let needsVeil = isDark ? initial > target : initial < target
+        guard needsVeil else { return 0 }
+
+        let maxAlpha = 0.95
+        let extreme = relativeLuminance(under.blended(with: veil, amount: maxAlpha))
+        guard isDark ? extreme <= target : extreme >= target else { return maxAlpha }
+
+        var low = 0.0
+        var high = maxAlpha
+        for _ in 0..<20 {
+            let mid = (low + high) / 2
+            let luminance = relativeLuminance(under.blended(with: veil, amount: mid))
+            if isDark {
+                if luminance > target { low = mid } else { high = mid }
+            } else {
+                if luminance < target { low = mid } else { high = mid }
+            }
+        }
+        return (low + high) / 2
+    }
+
+    static func relativeLuminance(_ color: ThemeRGB) -> Double {
+        func linear(_ channel: Double) -> Double {
+            let c = min(max(channel, 0), 1)
+            return c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(color.red)
+            + 0.7152 * linear(color.green)
+            + 0.0722 * linear(color.blue)
+    }
+
+    static func contrastRatio(_ first: ThemeRGB, _ second: ThemeRGB) -> Double {
+        let a = relativeLuminance(first)
+        let b = relativeLuminance(second)
+        return (max(a, b) + 0.05) / (min(a, b) + 0.05)
     }
 }
 
@@ -290,5 +354,16 @@ extension Color {
             green: Double(rgb.greenComponent),
             blue: Double(rgb.blueComponent)
         ).hexString
+    }
+
+    /// Same conversion for contrast math; nil when AppKit cannot express the
+    /// Color in sRGB (for example a dynamic system color in an odd space).
+    var themeRGB: ThemeRGB? {
+        guard let rgb = NSColor(self).usingColorSpace(.sRGB) else { return nil }
+        return ThemeRGB(
+            red: Double(rgb.redComponent),
+            green: Double(rgb.greenComponent),
+            blue: Double(rgb.blueComponent)
+        )
     }
 }

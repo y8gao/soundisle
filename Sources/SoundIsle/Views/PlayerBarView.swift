@@ -56,7 +56,8 @@ struct PlayerBarView: View {
                 .padding(.top, 6)
         }
         .frame(height: 84)
-        .background(theme.backgroundBottom.opacity(theme.isDark ? 0.42 : 0.50))
+        // No panel behind the bar: the shared window backdrop runs all the
+        // way to the bottom edge, same as the top bar and sidebar.
         // Only the top 14pt takes hover/drag; the transport below stays free.
         .overlay(alignment: .top) {
             PlayerProgressLine(model: model, engine: model.engine)
@@ -145,21 +146,12 @@ struct PlayerBarView: View {
             .help(L("上一首"))
             .accessibilityLabel(L("上一首"))
 
-            Button {
+            PlayerIconButton(
+                icon: model.isPlaying ? Icons.pause : Icons.play,
+                size: 38
+            ) {
                 model.togglePlayPause()
-            } label: {
-                ZStack {
-                    Circle()
-                        .fill(theme.accent)
-                        .shadow(color: theme.accent.opacity(0.35), radius: 8, y: 3)
-                        .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
-                    (model.isPlaying ? Icons.pause : Icons.play)
-                        .foregroundColor(theme.onAccent)
-                }
-                .frame(width: 38, height: 38)
-                .contentShape(Circle())
             }
-            .buttonStyle(.plain)
             .help(model.isPlaying ? L("暂停") : L("播放"))
             .accessibilityLabel(model.isPlaying ? L("暂停") : L("播放"))
 
@@ -230,17 +222,6 @@ struct TrackCoverView: View {
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-        .overlay {
-            RadialGradient(
-                colors: [Color.white.opacity(0.22), .clear],
-                center: UnitPoint(x: 0.3, y: 0.25),
-                startRadius: 0,
-                endRadius: size * 0.72
-            )
-            .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
-            .allowsHitTesting(false)
-        }
-        .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
     }
 }
 
@@ -414,9 +395,7 @@ private struct PlayerIconButton: View {
     var body: some View {
         Button(action: action) {
             icon
-                .foregroundColor(
-                    isActive ? theme.accent : (isHovering ? theme.accent : theme.accent.opacity(0.82))
-                )
+                .foregroundColor(theme.accent)
                 .frame(width: size, height: size)
                 .background {
                     if isActive {
@@ -453,7 +432,7 @@ private struct VolumeButton: View {
             isPresented.toggle()
         } label: {
             Icons.volume(muted: isMuted, low: volume < 0.34)
-                .foregroundColor(isHovering || isPresented ? theme.accent : theme.accent.opacity(0.82))
+                .foregroundColor(theme.accent)
                 .frame(width: 30, height: 30)
                 .background(
                     isHovering || isPresented ? theme.raisedFill : Color.clear,

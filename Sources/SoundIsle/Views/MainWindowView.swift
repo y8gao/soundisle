@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import SoundIsleCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -55,7 +56,17 @@ struct MainWindowView: View {
                     .frame(height: 84)
             }
         }
-        .background(AppBackground())
+        .background {
+            ZStack {
+                AppBackground()
+                if let track = model.currentTrack,
+                   let artworkURL = model.library.artworkURL(for: track) {
+                    ArtworkBackdrop(url: artworkURL)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                }
+            }
+        }
         // Inside the theme so the menu panel is themed, above everything so
         // the list cannot clip it.
         .overlay(ThemedMenuHost())
@@ -124,10 +135,10 @@ struct MainWindowView: View {
             WindowDragArea()
             HStack(spacing: 12) {
                 HStack(spacing: 7) {
-                    NoteIcon(size: 14, color: palette.text.opacity(0.85))
+                    NoteIcon(size: 17, color: palette.accentLight)
                     Text(L("声屿"))
-                        .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(palette.text.opacity(0.85))
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(palette.accentLight)
                 }
 
                 Spacer(minLength: 12)
@@ -161,18 +172,15 @@ struct MainWindowView: View {
                 }
                 .buttonStyle(.plain)
                 .help(L("设置"))
+                .accessibilityLabel(L("设置"))
             }
         }
-        // Leave room for the traffic lights of the hidden title bar.
-        .padding(.leading, 70)
+        // The title bar sits above the content, so the brand aligns with the
+        // sidebar's content inset (10 outer + 9 inner) instead of leaving a
+        // traffic-light-sized gap on the left.
+        .padding(.leading, 19)
         .padding(.trailing, 16)
         .frame(height: 46)
-        .background(palette.raisedFill.opacity(0.24))
-        .overlay(alignment: .bottom) {
-            Rectangle()
-                .fill(palette.hairline)
-                .frame(height: 1)
-        }
     }
 
     @ViewBuilder
@@ -337,4 +345,142 @@ private struct WindowConfigurator: NSViewRepresentable {
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+// MARK: - Artwork backdrop
+
+/// The main window's full-window backdrop: the current cover, cropped to fill
+/// the window (never stretched), blurred into a colour field, with the theme
+/// gradient and accent glow over it so text and chrome keep their contrast.
+/// It runs on the list page and the lyrics page alike. The theme gradient
+/// stays underneath, so a track without artwork or a still-loading image falls
+/// back to the normal background.
+struct ArtworkBackdrop: View {
+    @Environment(\.theme) private var theme
+    let url: URL
+    /// The blur is tuned per surface: a full window can carry 70pt, while a
+    /// 66pt mini capsule needs a much tighter radius or the artwork becomes a
+    /// flat colour.
+    var blurRadius: CGFloat = 70
+    var overscan: CGFloat = 1.18
+    /// Average colour of the cover, sampled off the main thread. Until it is
+    /// known the cover stays hidden so a bright cover can never flash over
+    /// light text without its contrast veil.
+    @State private var coverColor: ThemeRGB?
+
+    var body: some View {
+        let coverOpacity = 0.80
+        ZStack {
+            AsyncImage(
+                url: url,
+                transaction: Transaction(animation: .easeOut(duration: 0.3))
+            ) { phase in
+                if let image = phase.image {
+                    image
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                } else {
+                    Color.clear
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .clipped()
+            .blur(radius: blurRadius)
+            .scaleEffect(overscan)
+            .opacity(coverColor == nil ? 0 : coverOpacity)
+
+            if let coverColor,
+               let base = theme.backgroundMiddle.themeRGB,
+               let veil = theme.backgroundTop.themeRGB {
+                let alpha = ArtworkBackdropContrast.scrimAlpha(
+                    cover: coverColor,
+                    base: base,
+                    veil: veil,
+                    coverOpacity: coverOpacity,
+                    isDark: theme.isDark
+                )
+                theme.backgroundTop.opacity(alpha)
+            }
+
+            LinearGradient(
+                colors: [
+                    theme.backgroundTop.opacity(theme.isDark ? 0.10 : 0.12),
+                    theme.backgroundMiddle.opacity(theme.isDark ? 0.06 : 0.08),
+                    theme.backgroundBottom.opacity(theme.isDark ? 0.12 : 0.14),
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+
+            RadialGradient(
+                colors: [theme.accent.opacity(theme.isDark ? 0.12 : 0.08), .clear],
+                center: UnitPoint(x: 0.2, y: 0.1),
+                startRadius: 0,
+                endRadius: 420
+            )
+        }
+        .task(id: url) {
+            coverColor = nil
+            let sampled = await Task.detached(priority: .utility) {
+                ArtworkAverageColor.sample(url: url)
+            }.value
+            guard !Task.isCancelled else { return }
+            coverColor = sampled ?? ThemeRGB(red: 0.5, green: 0.5, blue: 0.5)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+/// Average sRGB colour of an artwork file from a tiny ImageIO thumbnail.
+private enum ArtworkAverageColor {
+    static func sample(url: URL) -> ThemeRGB? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 32,
+        ]
+        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(
+            source,
+            0,
+            options as CFDictionary
+        ) else { return nil }
+
+        let side = 8
+        var pixels = [UInt8](repeating: 0, count: side * side * 4)
+        let drawn = pixels.withUnsafeMutableBytes { raw -> Bool in
+            guard let context = CGContext(
+                data: raw.baseAddress,
+                width: side,
+                height: side,
+                bitsPerComponent: 8,
+                bytesPerRow: side * 4,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(thumbnail, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        guard drawn else { return nil }
+
+        var red = 0.0
+        var green = 0.0
+        var blue = 0.0
+        var count = 0.0
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            let alpha = Double(pixels[index + 3]) / 255
+            guard alpha > 0.01 else { continue }
+            red += Double(pixels[index]) / 255
+            green += Double(pixels[index + 1]) / 255
+            blue += Double(pixels[index + 2]) / 255
+            count += 1
+        }
+        guard count > 0 else { return nil }
+        return ThemeRGB(
+            red: min(red / count, 1),
+            green: min(green / count, 1),
+            blue: min(blue / count, 1)
+        )
+    }
 }

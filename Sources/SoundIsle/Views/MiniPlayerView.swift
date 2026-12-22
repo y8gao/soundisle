@@ -36,20 +36,36 @@ struct MiniPlayerView: View {
         content
             .frame(width: MiniPlayerWindowController.size.width, height: MiniPlayerWindowController.size.height)
             .background(WindowDragArea())
-            // The frosted capsule is deliberately more opaque than the
-            // desktop lyrics: it is read at a glance while working, so text
-            // clarity wins over seeing the wallpaper through it.
-            .background(palette.playerTint.opacity(palette.isDark ? 0.34 : 0.62), in: capsule)
-            .background(.ultraThinMaterial, in: capsule)
+            // Same artwork backdrop as the main window when a cover exists;
+            // the theme-tinted frosted capsule is the coverless fallback.
             .background {
-                RadialGradient(
-                    colors: [palette.accent.opacity(palette.isDark ? 0.16 : 0.10), .clear],
-                    center: UnitPoint(x: 0.16, y: 0.1),
-                    startRadius: 0,
-                    endRadius: 220
-                )
+                ZStack {
+                    if let artworkURL {
+                        // Match the main window's math: the narrow capsule
+                        // uses the same 0.80 cover opacity and adaptive veil,
+                        // over the same theme base the contrast check assumes.
+                        palette.backgroundMiddle
+                        ArtworkBackdrop(
+                            url: artworkURL,
+                            blurRadius: 16,
+                            overscan: 1.3
+                        )
+                    } else {
+                        // The frosted capsule is deliberately more opaque than
+                        // the desktop lyrics: it is read at a glance while
+                        // working, so text clarity wins over wallpaper.
+                        palette.playerTint.opacity(palette.isDark ? 0.34 : 0.62)
+                        RadialGradient(
+                            colors: [palette.accent.opacity(palette.isDark ? 0.16 : 0.10), .clear],
+                            center: UnitPoint(x: 0.16, y: 0.1),
+                            startRadius: 0,
+                            endRadius: 220
+                        )
+                    }
+                }
                 .clipShape(capsule)
             }
+            .background(.ultraThinMaterial, in: capsule)
             .overlay(alignment: .top) {
                 LinearGradient(
                     colors: [Color.white.opacity(palette.isDark ? 0.16 : 0.4), .clear],
@@ -105,8 +121,7 @@ struct MiniPlayerView: View {
                 MiniButton(
                     icon: Icons.symbol(model.isPlaying ? "pause.fill" : "play.fill", size: 14),
                     size: 30,
-                    help: model.isPlaying ? L("暂停") : L("播放"),
-                    isPrimary: true
+                    help: model.isPlaying ? L("暂停") : L("播放")
                 ) {
                     model.togglePlayPause()
                 }
@@ -135,9 +150,13 @@ struct MiniPlayerView: View {
 
     // MARK: - Pieces
 
+    private var artworkURL: URL? {
+        model.currentTrack.flatMap { model.library.artworkURL(for: $0) }
+    }
+
     private var cover: some View {
         TrackCoverView(
-            url: model.currentTrack.flatMap { model.library.artworkURL(for: $0) },
+            url: artworkURL,
             size: 40,
             cornerRadius: 10
         )
@@ -192,7 +211,7 @@ private struct MiniPositionView: View {
         Text(TimeText.string(engine.duration > 0 ? position : model.displayPosition))
             .font(.system(size: 10))
             .monospacedDigit()
-            .foregroundColor(theme.mutedText(0.5))
+            .foregroundColor(theme.mutedText(0.55))
             .onReceive(engine.$position) { position = $0 }
             .onAppear { position = engine.position }
     }
@@ -234,7 +253,6 @@ private struct MiniButton: View {
     let icon: Image
     let size: CGFloat
     let help: String
-    var isPrimary = false
     var isActive = false
     let action: () -> Void
 
@@ -242,29 +260,23 @@ private struct MiniButton: View {
 
     var body: some View {
         Button(action: action) {
-            ZStack {
-                if isPrimary {
-                    Circle()
-                        .fill(theme.accent)
-                        .shadow(color: .black.opacity(0.28), radius: 5, y: 2)
-                    icon
-                        .foregroundColor(theme.onAccent)
-                } else {
-                    icon
-                        .foregroundColor(
-                            isActive ? theme.accent : theme.text.opacity(isHovering ? 1 : 0.82)
-                        )
-                        .background(
-                            isHovering ? theme.raisedFill : Color.clear,
-                            in: RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        )
+            icon
+                .foregroundColor(theme.accent)
+                .frame(width: size, height: size)
+                .background {
+                    if isActive {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(theme.accent.opacity(0.18))
+                    } else if isHovering {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(theme.raisedFill)
+                    }
                 }
-            }
-            .frame(width: size, height: size)
-            .contentShape(Circle())
+                .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .onHover { isHovering = $0 }
         .help(help)
+        .accessibilityLabel(help)
     }
 }

@@ -35,6 +35,7 @@ struct LockedLyricsControlsView: View {
         }
         .buttonStyle(.plain)
         .help(help)
+        .accessibilityLabel(help)
     }
 
     private var divider: some View {
@@ -59,13 +60,13 @@ struct LockedLyricsControlsView: View {
                 model.togglePlayPause()
             } label: {
                 Icons.symbol(model.isPlaying ? "pause.fill" : "play.fill", size: 11)
-                    .foregroundColor(palette.onAccent)
+                    .foregroundColor(palette.accent)
                     .frame(width: 24, height: 24)
-                    .background(palette.accent, in: Circle())
-                    .contentShape(Circle())
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help(model.isPlaying ? L("暂停") : L("播放"))
+            .accessibilityLabel(model.isPlaying ? L("暂停") : L("播放"))
             .padding(.horizontal, 2)
             pillButton("forward.end", help: L("下一首")) { model.next() }
 

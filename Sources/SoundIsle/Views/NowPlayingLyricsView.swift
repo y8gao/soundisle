@@ -7,7 +7,11 @@ import SwiftUI
 struct NowPlayingLyricsView: View {
     @ObservedObject var model: AppModel
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isShowingSourceMenu = false
+    @State private var isHoveringBack = false
+    @State private var isHoveringSource = false
+    @State private var isHoveringCover = false
 
     private var track: Track? { model.currentTrack }
 
@@ -33,7 +37,6 @@ struct NowPlayingLyricsView: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack(alignment: .top) {
-                background
                 VStack(spacing: 0) {
                     header
                     HStack(alignment: .top, spacing: 30) {
@@ -56,51 +59,6 @@ struct NowPlayingLyricsView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // MARK: - Background
-
-    private var background: some View {
-        ZStack {
-            if let artworkURL {
-                AsyncImage(
-                    url: artworkURL,
-                    transaction: Transaction(animation: .easeOut(duration: 0.2))
-                ) { phase in
-                    if let image = phase.image {
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                    } else {
-                        Color.clear
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-                .blur(radius: 60)
-                .scaleEffect(1.18)
-                .opacity(theme.isDark ? 0.34 : 0.22)
-            }
-
-            LinearGradient(
-                colors: [
-                    theme.backgroundTop.opacity(theme.isDark ? 0.58 : 0.68),
-                    theme.backgroundMiddle.opacity(theme.isDark ? 0.50 : 0.60),
-                    theme.backgroundBottom.opacity(theme.isDark ? 0.62 : 0.72),
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-
-            RadialGradient(
-                colors: [theme.accent.opacity(theme.isDark ? 0.24 : 0.16), .clear],
-                center: UnitPoint(x: 0.2, y: 0.1),
-                startRadius: 0,
-                endRadius: 420
-            )
-        }
-        .background(.ultraThinMaterial)
-        .allowsHitTesting(false)
-    }
-
     // MARK: - Header
 
     private var header: some View {
@@ -113,14 +71,15 @@ struct NowPlayingLyricsView: View {
                     Text(L("返回列表"))
                         .font(.system(size: 11.5, weight: .medium))
                 }
-                .foregroundColor(theme.accent.opacity(0.9))
+                .foregroundColor(theme.accentLight)
                 .padding(.horizontal, 11)
                 .frame(height: 27)
-                .background(theme.raisedFill, in: Capsule())
-                .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.5))
+                .background(isHoveringBack ? theme.raisedFill : Color.clear, in: Capsule())
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
+            .onHover { isHoveringBack = $0 }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isHoveringBack)
             .help(L("返回歌曲列表"))
             .accessibilityLabel(L("返回列表"))
 
@@ -143,8 +102,11 @@ struct NowPlayingLyricsView: View {
                         size: 210,
                         cornerRadius: 20
                     )
+                    .scaleEffect(isHoveringCover && !reduceMotion ? 1.015 : 1)
                 }
                 .buttonStyle(.plain)
+                .onHover { isHoveringCover = $0 }
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isHoveringCover)
                 .help(L("返回歌曲列表"))
                 .accessibilityLabel(L("专辑封面，点击返回歌曲列表"))
 
@@ -156,14 +118,14 @@ struct NowPlayingLyricsView: View {
                         text: track?.title ?? L("未在播放"),
                         size: 20,
                         weight: .semibold,
-                        color: theme.accent,
+                        color: theme.accentLight,
                         maxWidth: Self.columnWidth
                     )
                     ScrollingText(
                         text: subtitle,
                         size: 11.5,
                         weight: .regular,
-                        color: theme.accent.opacity(theme.isDark ? 0.6 : 0.72),
+                        color: theme.mutedText(0.70),
                         maxWidth: Self.columnWidth
                     )
                 }
@@ -203,11 +165,12 @@ struct NowPlayingLyricsView: View {
             .foregroundColor(theme.accentLight)
             .padding(.horizontal, 8)
             .frame(height: 20)
-            .background(theme.accent.opacity(0.16), in: Capsule())
-            .overlay(Capsule().strokeBorder(theme.accent.opacity(0.28), lineWidth: 0.5))
+            .background(isHoveringSource ? theme.raisedFill : Color.clear, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .onHover { isHoveringSource = $0 }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isHoveringSource)
         .fixedSize()
         .popover(isPresented: $isShowingSourceMenu, arrowEdge: .bottom) {
             ThemedMenuPanel(width: 190) { lyricsMenu }
@@ -333,11 +296,10 @@ struct NowPlayingLyricsView: View {
                 } label: {
                     Text(L("重试匹配"))
                         .font(.system(size: 11.5, weight: .medium))
-                        .foregroundColor(theme.accentLight)
+                        .foregroundColor(theme.onAccent)
                         .padding(.horizontal, 13)
                         .frame(height: 28)
-                        .background(theme.accent.opacity(0.16), in: Capsule())
-                        .overlay(Capsule().strokeBorder(theme.accent.opacity(0.3), lineWidth: 0.5))
+                        .background(theme.accent, in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -355,7 +317,6 @@ struct NowPlayingLyricsView: View {
                         .padding(.horizontal, 13)
                         .frame(height: 28)
                         .background(theme.raisedFill, in: Capsule())
-                        .overlay(Capsule().strokeBorder(theme.hairline, lineWidth: 0.5))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
@@ -524,11 +485,7 @@ private struct LyricLineRow: View {
         // the line change flash and reflow.
         Text(text.isEmpty ? " " : text)
             .font(.system(size: 16, weight: isCurrent ? .semibold : .regular))
-            .foregroundColor(
-                isCurrent
-                    ? theme.accent
-                    : theme.accent.opacity(isSynced ? 0.55 : 0.78)
-            )
+            .foregroundColor(theme.accentLight)
             .lineSpacing(3)
             .frame(maxWidth: .infinity, alignment: .leading)
     }

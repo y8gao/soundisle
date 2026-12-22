@@ -43,6 +43,7 @@ struct AppNoticeView: View {
                 }
                 .buttonStyle(.plain)
                 .help(L("关闭"))
+                .accessibilityLabel(L("关闭"))
             }
         }
         .padding(.leading, 12)

@@ -322,12 +322,13 @@ struct LyricsOverlayView: View {
             model.togglePlayPause()
         } label: {
             Icons.symbol(model.isPlaying ? "pause.fill" : "play.fill", size: 11)
-                .foregroundColor(palette.onAccent)
+                .foregroundColor(palette.accent)
                 .frame(width: 22, height: 22)
-                .background(palette.accent, in: Circle())
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(model.isPlaying ? L("暂停") : L("播放"))
+        .accessibilityLabel(model.isPlaying ? L("暂停") : L("播放"))
 
         controlButton("forward.end", help: L("下一首")) {
             model.next()
@@ -365,6 +366,8 @@ struct LyricsOverlayView: View {
         }
         .buttonStyle(.plain)
         .help(help)
+        .accessibilityLabel(help)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
     private func textButton(
@@ -386,6 +389,8 @@ struct LyricsOverlayView: View {
         }
         .buttonStyle(.plain)
         .help(help)
+        .accessibilityLabel(title)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }
 

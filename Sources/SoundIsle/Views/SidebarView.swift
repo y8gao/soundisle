@@ -6,7 +6,9 @@ import UniformTypeIdentifiers
 struct SidebarView: View {
     @ObservedObject var model: AppModel
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var dropTargetID: UUID?
+    @State private var hoveredRowKey: String?
 
     private var selection: LibrarySelection { model.selection }
 
@@ -17,6 +19,7 @@ struct SidebarView: View {
                     sectionLabel(L("音乐库"))
                     libraryRow(
                         title: L("全部音乐"),
+                        hoverKey: "library.all",
                         icon: Icons.allMusic,
                         count: model.tracks.count,
                         isSelected: selection == .allMusic
@@ -25,6 +28,7 @@ struct SidebarView: View {
                     }
                     libraryRow(
                         title: L("最近添加"),
+                        hoverKey: "library.recent",
                         icon: Icons.recent,
                         count: model.tracks.count,
                         isSelected: selection == .recentlyAdded
@@ -70,18 +74,10 @@ struct SidebarView: View {
             }
         }
         .frame(maxHeight: .infinity)
-        // Fixed theme gradient instead of a system material: NSVisualEffectView
-        // changes with window activity, which made the sidebar flip black or
-        // white when another app became active.
-        // A tonal scrim over the window's single gradient: same palette,
-        // just enough separation for the sidebar. No system material, so it
-        // stays identical when the window is inactive.
-        .background(theme.backgroundTop.opacity(theme.isDark ? 0.28 : 0.34))
-        .overlay(alignment: .trailing) {
-            Rectangle()
-                .fill(theme.hairline)
-                .frame(width: 1)
-        }
+        // No panel behind the sidebar: the window backdrop (theme gradient or
+        // the lyrics page's artwork) shows through at the same opacity across
+        // the whole window, so the chrome reads as one surface. No system
+        // material, so it stays identical when the window is inactive.
     }
 
     private var foldersHeader: some View {
@@ -100,6 +96,7 @@ struct SidebarView: View {
             .disabled(model.isScanning)
             .opacity(model.isScanning ? 0.45 : 1)
             .help(L("导入文件夹帮助"))
+            .accessibilityLabel(L("导入文件夹"))
             .padding(.trailing, 4)
         }
         .padding(.top, 12)
@@ -119,6 +116,7 @@ struct SidebarView: View {
             }
             .buttonStyle(.plain)
             .help(L("新建播放列表"))
+            .accessibilityLabel(L("新建播放列表"))
             .padding(.trailing, 4)
         }
         .padding(.top, 12)
@@ -127,6 +125,7 @@ struct SidebarView: View {
     private func playlistRow(_ playlist: Playlist) -> some View {
         libraryRow(
             title: playlist.name,
+            hoverKey: playlist.id.uuidString,
             icon: Icons.playlist,
             count: model.resolvableTrackCount(in: playlist),
             isSelected: selection == .playlist(playlist.id),
@@ -232,6 +231,7 @@ struct SidebarView: View {
 
     private func libraryRow(
         title: String,
+        hoverKey: String,
         icon: Image,
         count: Int,
         isSelected: Bool,
@@ -252,13 +252,15 @@ struct SidebarView: View {
                     .foregroundColor(theme.mutedText(isSelected ? 0.7 : 0.4))
             }
             .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
-            .foregroundColor(isSelected ? theme.accentLight : theme.text.opacity(0.64))
+            .foregroundColor(isSelected ? theme.accentLight : theme.text.opacity(0.72))
             .padding(.horizontal, 9)
             .frame(height: 30)
             .background(
                 isDropTarget
                     ? theme.accent.opacity(0.28)
-                    : (isSelected ? theme.accent.opacity(0.16) : Color.clear),
+                    : (isSelected
+                        ? theme.accent.opacity(0.16)
+                        : (hoveredRowKey == hoverKey ? theme.raisedFill : Color.clear)),
                 in: RoundedRectangle(cornerRadius: 7, style: .continuous)
             )
             .overlay(
@@ -268,6 +270,14 @@ struct SidebarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { hovering in
+            if hovering {
+                hoveredRowKey = hoverKey
+            } else if hoveredRowKey == hoverKey {
+                hoveredRowKey = nil
+            }
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hoveredRowKey == hoverKey)
     }
 }
 
@@ -277,6 +287,7 @@ struct SidebarView: View {
 /// Button label) keeps the refresh/trash buttons independently clickable.
 private struct FolderRow: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let title: String
     let count: Int
     let isSelected: Bool
@@ -286,17 +297,28 @@ private struct FolderRow: View {
     let onRemove: () -> Void
 
     @State private var isHovering = false
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         HStack(spacing: 8) {
-            Icons.folder
-                .frame(width: 16)
-            Text(title)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            Spacer(minLength: 4)
+            Button(action: onSelect) {
+                HStack(spacing: 8) {
+                    Icons.folder
+                        .frame(width: 16)
+                    Text(title)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Spacer(minLength: 4)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .focused($isFocused)
+            .accessibilityLabel(title)
+            .accessibilityAddTraits(isSelected ? .isSelected : [])
 
-            if isHovering {
+            if isHovering || isFocused {
                 iconButton(Icons.refresh, help: L("重新扫描此文件夹"), action: onRefresh)
                 iconButton(Icons.symbol("trash", size: 11), help: L("移除文件夹（不删除文件）"), action: onRemove)
             } else {
@@ -307,16 +329,23 @@ private struct FolderRow: View {
             }
         }
         .font(.system(size: 12.5, weight: isSelected ? .semibold : .regular))
-        .foregroundColor(isSelected ? theme.accentLight : theme.text.opacity(0.64))
+        .foregroundColor(isSelected ? theme.accentLight : theme.text.opacity(0.72))
         .padding(.horizontal, 9)
         .frame(height: 30)
         .background(
-            isSelected ? theme.accent.opacity(0.16) : Color.clear,
+            isSelected
+                ? theme.accent.opacity(0.16)
+                : (isHovering ? theme.raisedFill : Color.clear),
             in: RoundedRectangle(cornerRadius: 7, style: .continuous)
         )
+        .overlay(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .strokeBorder(theme.accent.opacity(isFocused ? 0.75 : 0), lineWidth: 1)
+        )
         .contentShape(Rectangle())
-        .onTapGesture(perform: onSelect)
         .onHover { isHovering = $0 }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovering)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isFocused)
         .help(path)
     }
 
@@ -333,5 +362,6 @@ private struct FolderRow: View {
         }
         .buttonStyle(.plain)
         .help(help)
+        .accessibilityLabel(help)
     }
 }

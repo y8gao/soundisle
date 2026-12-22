@@ -144,12 +144,6 @@ struct UpdatePillView: View {
                 .clipShape(Capsule())
             }
         }
-        .overlay(
-            Capsule().strokeBorder(
-                theme.accent.opacity(filled ? 0 : 0.28),
-                lineWidth: 0.5
-            )
-        )
         .contentShape(Capsule())
     }
 }
