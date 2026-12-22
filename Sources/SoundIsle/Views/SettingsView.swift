@@ -66,7 +66,10 @@ struct SettingsView: View {
         }
         // Keep the sheet shorter than the 600pt minimum main window so a
         // minimized window can still present it; the content scrolls.
-        .frame(width: 580, height: 560)
+        .frame(
+            minWidth: 580, idealWidth: 580, maxWidth: 720,
+            minHeight: 480, idealHeight: 560, maxHeight: 660
+        )
         .background(AppBackground())
         .background(SheetWindowConfigurator { sheetWindow = $0 })
         .soundIsleTheme(palette)

@@ -7,6 +7,7 @@ import SwiftUI
 struct LyricsOverlayView: View {
     @ObservedObject var model: AppModel
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isHovering = false
     @State private var opacity: Double
@@ -60,7 +61,7 @@ struct LyricsOverlayView: View {
         .clipShape(shape)
         .overlay(shape.strokeBorder(palette.hairline, lineWidth: 1))
         .compositingGroup()
-        .shadow(color: .black.opacity(0.12), radius: 10, y: 3)
+        .shadow(color: palette.floatingShadow, radius: 10, y: 3)
     }
 
     var body: some View {
@@ -79,7 +80,7 @@ struct LyricsOverlayView: View {
                     // of covering the second line.
                     .padding(.bottom, showsHoverChrome ? 46 : 0)
                     .scaleEffect(showsHoverChrome ? 0.88 : 1, anchor: .center)
-                    .animation(.easeOut(duration: 0.18), value: showsHoverChrome)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: showsHoverChrome)
 
                 if !model.isLyricsLocked {
                     controls
@@ -90,9 +91,9 @@ struct LyricsOverlayView: View {
             .contentShape(shape)
             .contextMenu { lyricsMenu }
             .onHover { isHovering = $0 }
-            .animation(.easeOut(duration: 0.18), value: showsHoverChrome)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: showsHoverChrome)
         }
-        .animation(.easeOut(duration: 0.18), value: showsGlass)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: showsGlass)
         .soundIsleTheme(palette)
         .onChange(of: model.library.settings.lyricsOpacity) { opacity = $0 }
         .onChange(of: model.library.settings.lyricsOutline) { outline = $0 }
@@ -237,13 +238,13 @@ struct LyricsOverlayView: View {
                 }
                 base.foregroundColor(lyricFill.opacity(emphasis))
             }
-            .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
+            .shadow(color: palette.lyricShadow, radius: 2, y: 1)
             .compositingGroup()
         } else {
             // Default: no ring. Accent text with a soft, understated shadow.
             base
                 .foregroundColor(lyricFill.opacity(emphasis))
-                .shadow(color: .black.opacity(0.26), radius: 2.5, y: 1)
+                .shadow(color: palette.lyricShadow, radius: 2.5, y: 1)
                 .compositingGroup()
         }
     }
@@ -308,7 +309,7 @@ struct LyricsOverlayView: View {
         }
         .opacity(showsHoverChrome ? 1 : 0)
         .allowsHitTesting(showsHoverChrome)
-        .animation(.easeOut(duration: 0.15), value: showsHoverChrome)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: showsHoverChrome)
     }
 
     /// Previous / play-pause / next, identical in the unlocked bar and the
@@ -323,10 +324,11 @@ struct LyricsOverlayView: View {
         } label: {
             Icons.symbol(model.isPlaying ? "pause.fill" : "play.fill", size: 11)
                 .foregroundColor(palette.accent)
-                .frame(width: 22, height: 22)
+                .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 12)
         .help(model.isPlaying ? L("暂停") : L("播放"))
         .accessibilityLabel(model.isPlaying ? L("暂停") : L("播放"))
 
@@ -358,13 +360,14 @@ struct LyricsOverlayView: View {
         Button(action: action) {
             Icons.symbol(symbol, size: 11)
                 .foregroundColor(isOn ? palette.accent : palette.text.opacity(0.85))
-                .frame(width: 22, height: 22)
+                .frame(width: 24, height: 24)
                 .background(
                     isOn ? palette.accent.opacity(0.24) : palette.raisedFill,
                     in: Circle()
                 )
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 12)
         .help(help)
         .accessibilityLabel(help)
         .accessibilityAddTraits(isOn ? .isSelected : [])
@@ -381,13 +384,14 @@ struct LyricsOverlayView: View {
                 .font(.system(size: 10.5, weight: .medium))
                 .foregroundColor(palette.text.opacity(isOn ? 1 : 0.8))
                 .padding(.horizontal, 6)
-                .frame(height: 22)
+                .frame(height: 24)
                 .background(
                     isOn ? palette.accent.opacity(0.24) : palette.raisedFill,
                     in: Capsule()
                 )
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 12)
         .help(help)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isOn ? .isSelected : [])

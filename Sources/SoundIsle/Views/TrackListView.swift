@@ -22,6 +22,7 @@ enum TrackColumns {
 struct TrackListView: View {
     @ObservedObject var model: AppModel
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focusedTrackID: UUID?
     @State private var keyFocus = TrackKeyFocus()
     @State private var returnKeyMonitor: Any?
@@ -123,8 +124,12 @@ struct TrackListView: View {
         guard model.visibleTracks.contains(where: { $0.id == target }) else { return }
         // Let the freshly-shown list lay out before asking it to scroll.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-            withAnimation(.easeInOut(duration: 0.25)) {
+            if reduceMotion {
                 proxy.scrollTo(target, anchor: .center)
+            } else {
+                withAnimation(.easeInOut(duration: 0.25)) {
+                    proxy.scrollTo(target, anchor: .center)
+                }
             }
         }
     }
@@ -163,6 +168,7 @@ struct TrackListView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .themeFocusRing(cornerRadius: 7)
             .disabled(model.isScanning || model.folders.isEmpty)
             .help(L("重新扫描音乐文件夹"))
             .accessibilityLabel(L("重新扫描音乐文件夹"))
@@ -221,6 +227,7 @@ struct TrackListView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 5)
         .help(Lf("按%@排序", title))
     }
 
@@ -302,6 +309,7 @@ struct TrackListView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .themeFocusRing(cornerRadius: 6)
                 .help(L("关闭"))
                 .accessibilityLabel(L("关闭"))
             }
@@ -321,6 +329,7 @@ struct TrackListView: View {
             }
             .font(.system(size: 10.5))
             .buttonStyle(.plain)
+            .themeFocusRing(cornerRadius: 8)
             .foregroundColor(theme.accentLight)
         }
         .padding(.horizontal, 11)
@@ -378,6 +387,7 @@ struct TrackListView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .themeFocusRing(cornerRadius: 8)
             .disabled(model.isScanning)
             .opacity(model.isScanning ? 0.45 : 1)
             Spacer(minLength: 0)
@@ -603,14 +613,14 @@ private struct TrackContextMenu: View {
 private struct ArtworkThumbnail: View {
     @Environment(\.theme) private var theme
     let url: URL?
-    @State private var image: NSImage?
+    @State private var image: CGImage?
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: 4, style: .continuous)
                 .fill(theme.coverGradient)
             if let image {
-                Image(nsImage: image)
+                Image(decorative: image, scale: 1)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
             } else {
@@ -620,12 +630,15 @@ private struct ArtworkThumbnail: View {
         }
         .frame(width: 24, height: 24)
         .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-        .onAppear(perform: load)
-        .onChange(of: url) { _ in load() }
-    }
-
-    private func load() {
-        image = url.flatMap { NSImage(contentsOf: $0) }
+        .task(id: url) {
+            image = nil
+            guard let url else { return }
+            let loaded = await Task.detached(priority: .utility) {
+                ArtworkCache.shared.thumbnail(url: url, maxPixelSize: 48)
+            }.value
+            guard !Task.isCancelled else { return }
+            image = loaded
+        }
     }
 }
 

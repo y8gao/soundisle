@@ -143,7 +143,10 @@ struct TagEditorView: View {
 
             footer
         }
-        .frame(width: 540, height: 590)
+        .frame(
+            minWidth: 540, idealWidth: 540, maxWidth: 660,
+            minHeight: 500, idealHeight: 590, maxHeight: 680
+        )
         .background(AppBackground())
         .soundIsleTheme(palette)
         .onAppear(perform: loadInitialValues)

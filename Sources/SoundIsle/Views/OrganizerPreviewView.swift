@@ -81,7 +81,10 @@ struct OrganizerPreviewView: View {
             divider
             footer
         }
-        .frame(width: 760, height: 620)
+        .frame(
+            minWidth: 760, idealWidth: 760, maxWidth: 920,
+            minHeight: 540, idealHeight: 620, maxHeight: 720
+        )
         .background(AppBackground())
         .soundIsleTheme(palette)
     }

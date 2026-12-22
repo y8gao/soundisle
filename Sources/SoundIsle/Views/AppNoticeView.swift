@@ -32,6 +32,7 @@ struct AppNoticeView: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .themeFocusRing(cornerRadius: 12)
             }
 
             if notice.kind == .warning {
@@ -42,6 +43,7 @@ struct AppNoticeView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .themeFocusRing(cornerRadius: 6)
                 .help(L("关闭"))
                 .accessibilityLabel(L("关闭"))
             }
@@ -53,7 +55,7 @@ struct AppNoticeView: View {
         .overlay(Capsule().strokeBorder(theme.hairline.opacity(0.7), lineWidth: 0.5))
         // Same edge language as the menus: a solid surface and a tight
         // shadow, never a border plus a wide grey halo.
-        .shadow(color: .black.opacity(theme.isDark ? 0.45 : 0.16), radius: 5, y: 2)
+        .shadow(color: theme.overlayShadow, radius: 5, y: 2)
         .accessibilityElement(children: .combine)
     }
 

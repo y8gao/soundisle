@@ -33,7 +33,7 @@ struct ThemedMenuPanel<Content: View>: View {
         // is opaque now and the shadow only just clears the edge.
         .background(theme.panelTint, in: shape)
         .overlay(shape.strokeBorder(theme.hairline.opacity(0.7), lineWidth: 0.5))
-        .shadow(color: .black.opacity(theme.isDark ? 0.45 : 0.16), radius: 5, y: 2)
+        .shadow(color: theme.overlayShadow, radius: 5, y: 2)
     }
 }
 

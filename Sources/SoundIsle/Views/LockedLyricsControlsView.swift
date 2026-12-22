@@ -34,6 +34,7 @@ struct LockedLyricsControlsView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 8)
         .help(help)
         .accessibilityLabel(help)
     }
@@ -65,6 +66,7 @@ struct LockedLyricsControlsView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .themeFocusRing(cornerRadius: 8)
             .help(model.isPlaying ? L("暂停") : L("播放"))
             .accessibilityLabel(model.isPlaying ? L("暂停") : L("播放"))
             .padding(.horizontal, 2)
@@ -92,7 +94,7 @@ struct LockedLyricsControlsView: View {
             Capsule(style: .continuous)
                 .strokeBorder(palette.hairline, lineWidth: 0.5)
         )
-        .shadow(color: .black.opacity(0.16), radius: 6, y: 2)
+        .shadow(color: palette.floatingShadow, radius: 6, y: 2)
         .soundIsleTheme(palette)
     }
 }

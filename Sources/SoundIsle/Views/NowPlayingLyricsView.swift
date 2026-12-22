@@ -78,6 +78,7 @@ struct NowPlayingLyricsView: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
+            .themeFocusRing(cornerRadius: 14)
             .onHover { isHoveringBack = $0 }
             .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isHoveringBack)
             .help(L("返回歌曲列表"))
@@ -105,6 +106,7 @@ struct NowPlayingLyricsView: View {
                     .scaleEffect(isHoveringCover && !reduceMotion ? 1.015 : 1)
                 }
                 .buttonStyle(.plain)
+                .themeFocusRing(cornerRadius: 20)
                 .onHover { isHoveringCover = $0 }
                 .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isHoveringCover)
                 .help(L("返回歌曲列表"))
@@ -138,10 +140,10 @@ struct NowPlayingLyricsView: View {
                     if let originLabel {
                         sourceBadge(originLabel)
                     } else {
-                        Color.clear.frame(height: 20)
+                        Color.clear.frame(height: 24)
                     }
                 }
-                .frame(height: 20)
+                .frame(height: 24)
             }
             .padding(.bottom, 4)
         }
@@ -164,11 +166,12 @@ struct NowPlayingLyricsView: View {
             .font(.system(size: 10, weight: .medium))
             .foregroundColor(theme.accentLight)
             .padding(.horizontal, 8)
-            .frame(height: 20)
+            .frame(height: 24)
             .background(isHoveringSource ? theme.raisedFill : Color.clear, in: Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 12)
         .onHover { isHoveringSource = $0 }
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isHoveringSource)
         .fixedSize()
@@ -263,7 +266,7 @@ struct NowPlayingLyricsView: View {
     private func scrollToCurrent(_ proxy: ScrollViewProxy, lyrics: Lyrics, animated: Bool) {
         guard let index = effectiveIndex(lyrics) else { return }
         DispatchQueue.main.async {
-            if animated {
+            if animated && !reduceMotion {
                 withAnimation(.easeInOut(duration: 0.32)) {
                     proxy.scrollTo(index, anchor: .center)
                 }
@@ -303,6 +306,7 @@ struct NowPlayingLyricsView: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .themeFocusRing(cornerRadius: 14)
                 .disabled(model.currentTrack == nil || model.isResolvingLyrics)
                 .opacity(model.currentTrack == nil || model.isResolvingLyrics ? 0.45 : 1)
                 .help(L("重新查找同名歌词或在线匹配"))
@@ -320,6 +324,7 @@ struct NowPlayingLyricsView: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
+                .themeFocusRing(cornerRadius: 14)
                 .disabled(model.currentTrack == nil)
                 .opacity(model.currentTrack == nil ? 0.45 : 1)
                 .help(L("选择 .lrc 或 .txt 文件"))
@@ -424,6 +429,7 @@ private struct LyricLineRow: View {
     let onSeek: () -> Void
 
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovering = false
 
     var body: some View {
@@ -448,9 +454,10 @@ private struct LyricLineRow: View {
             // Animate only colour and band, never layout: the type size is
             // shared by every line, so moving the highlight cannot reflow the
             // list or make glyphs jump between sizes.
-            .animation(.easeInOut(duration: 0.22), value: isCurrent)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: isCurrent)
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 7)
         .disabled(!canSeek)
         .onHover { isHovering = $0 }
         .accessibilityLabel(canSeek ? Lf("跳转到这一句：%@", text) : text)
@@ -473,7 +480,7 @@ private struct LyricLineRow: View {
                 .foregroundColor(theme.accent.opacity(isCurrent ? 0.55 : 0.40))
                 .frame(width: 16, height: 18)
                 .opacity(isHovering ? 1 : 0)
-                .animation(.easeOut(duration: 0.12), value: isHovering)
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovering)
         } else {
             Color.clear.frame(width: 16, height: 18)
         }

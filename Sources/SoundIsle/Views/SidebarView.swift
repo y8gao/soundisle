@@ -89,10 +89,11 @@ struct SidebarView: View {
             } label: {
                 Icons.plus
                     .foregroundColor(theme.mutedText(0.55))
-                    .frame(width: 22, height: 22)
+                    .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .themeFocusRing(cornerRadius: 6)
             .disabled(model.isScanning)
             .opacity(model.isScanning ? 0.45 : 1)
             .help(L("导入文件夹帮助"))
@@ -111,10 +112,11 @@ struct SidebarView: View {
             } label: {
                 Icons.plus
                     .foregroundColor(theme.mutedText(0.55))
-                    .frame(width: 22, height: 22)
+                    .frame(width: 24, height: 24)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .themeFocusRing(cornerRadius: 6)
             .help(L("新建播放列表"))
             .accessibilityLabel(L("新建播放列表"))
             .padding(.trailing, 4)
@@ -270,6 +272,7 @@ struct SidebarView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 7)
         .onHover { hovering in
             if hovering {
                 hoveredRowKey = hoverKey
@@ -357,10 +360,11 @@ private struct FolderRow: View {
         Button(action: action) {
             icon
                 .foregroundColor(theme.mutedText(0.6))
-                .frame(width: 18, height: 18)
+                .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 6)
         .help(help)
         .accessibilityLabel(help)
     }

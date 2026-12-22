@@ -55,6 +55,11 @@ final class ArtworkBackdropContrastTests: XCTestCase {
                 ArtworkBackdropContrast.contrastRatio(text, background),
                 4.5
             )
+            let muted = background.blended(with: text, amount: 0.68)
+            XCTAssertGreaterThanOrEqual(
+                ArtworkBackdropContrast.contrastRatio(muted, background),
+                4.5
+            )
         }
     }
 

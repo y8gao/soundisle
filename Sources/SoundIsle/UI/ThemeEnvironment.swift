@@ -26,13 +26,19 @@ struct ThemePalette {
     let hairline: Color
     let raisedFill: Color
     let sliderTrack: Color
+    /// Elevation scale: floating menus/notices, floating lyric chrome, the
+    /// tiny transport knobs, and the text halo used over arbitrary desktops.
+    let overlayShadow: Color
+    let floatingShadow: Color
+    let knobShadow: Color
+    let lyricShadow: Color
 
     var isDark: Bool { tokens.isDark }
 
     /// Secondary text/icons stay subtle in dark mode but are raised on light
     /// backgrounds, where opacity 0.4–0.55 is only about 2.6–3.3:1 contrast.
     func mutedText(_ base: Double) -> Color {
-        text.opacity(isDark ? base : max(base, 0.70))
+        text.opacity(max(base, isDark ? 0.68 : 0.70))
     }
 
     init(preset: ThemePreset, tokens: ThemeTokens) {
@@ -73,6 +79,10 @@ struct ThemePalette {
         self.hairline = tokens.isDark ? Color.white.opacity(0.09) : Color.black.opacity(0.09)
         self.raisedFill = tokens.isDark ? Color.white.opacity(0.07) : Color.black.opacity(0.055)
         self.sliderTrack = tokens.isDark ? Color.white.opacity(0.15) : Color.black.opacity(0.13)
+        self.overlayShadow = Color.black.opacity(tokens.isDark ? 0.45 : 0.16)
+        self.floatingShadow = Color.black.opacity(tokens.isDark ? 0.28 : 0.14)
+        self.knobShadow = Color.black.opacity(tokens.isDark ? 0.35 : 0.28)
+        self.lyricShadow = Color.black.opacity(tokens.isDark ? 0.26 : 0.18)
     }
 
     /// Resolves the persisted settings plus the effective system appearance.
@@ -178,6 +188,28 @@ extension View {
     func soundIsleTheme(_ palette: ThemePalette) -> some View {
         environment(\.theme, palette)
             .tint(palette.accent)
+    }
+}
+
+private struct ThemeFocusRingModifier: ViewModifier {
+    @Environment(\.theme) private var theme
+    @Environment(\.isFocused) private var isFocused
+    let cornerRadius: CGFloat
+
+    func body(content: Content) -> some View {
+        content.overlay(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .strokeBorder(theme.accent.opacity(isFocused ? 0.75 : 0), lineWidth: 1)
+                .allowsHitTesting(false)
+        )
+    }
+}
+
+extension View {
+    /// Keyboard focus ring for custom `.buttonStyle(.plain)` controls; keeps
+    /// the flat surface at rest and appears only while keyboard-focused.
+    func themeFocusRing(cornerRadius: CGFloat = 8) -> some View {
+        modifier(ThemeFocusRingModifier(cornerRadius: cornerRadius))
     }
 }
 

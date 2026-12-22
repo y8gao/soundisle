@@ -201,27 +201,31 @@ struct TrackCoverView: View {
     let url: URL?
     let size: CGFloat
     let cornerRadius: CGFloat
+    @State private var image: CGImage?
 
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(theme.coverGradient)
             NoteIcon(size: 17, color: Color.white.opacity(0.7))
-            if let url {
-                AsyncImage(
-                    url: url,
-                    transaction: Transaction(animation: .easeOut(duration: 0.15))
-                ) { phase in
-                    if let image = phase.image {
-                        image
-                            .resizable()
-                            .aspectRatio(contentMode: .fill)
-                    }
-                }
+            if let image {
+                Image(decorative: image, scale: 1)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
             }
         }
         .frame(width: size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+        .task(id: url) {
+            image = nil
+            guard let url else { return }
+            let pixelSize = max(64, min(512, Int((size * 2).rounded())))
+            let loaded = await Task.detached(priority: .userInitiated) {
+                ArtworkCache.shared.thumbnail(url: url, maxPixelSize: pixelSize)
+            }.value
+            guard !Task.isCancelled else { return }
+            image = loaded
+        }
     }
 }
 
@@ -234,6 +238,7 @@ private struct PlayerProgressLine: View {
     @ObservedObject var model: AppModel
     let engine: PlayerEngine
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position: TimeInterval = 0
     @State private var duration: TimeInterval = 0
     @State private var isHovering = false
@@ -283,11 +288,11 @@ private struct PlayerProgressLine: View {
                     .overlay(Circle().strokeBorder(Color.white.opacity(0.9), lineWidth: 1))
                     .frame(width: knob, height: knob)
                     .shadow(color: theme.accent.opacity(0.85), radius: knob * 0.7)
-                    .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+                    .shadow(color: theme.knobShadow, radius: 2, y: 1)
                     .position(x: knobX, y: band / 2)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .animation(.easeOut(duration: 0.16), value: active)
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: active)
             .contentShape(Rectangle())
             .onHover { hovering in
                 isHovering = hovering
@@ -409,6 +414,7 @@ private struct PlayerIconButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 8)
         .onHover { isHovering = $0 }
     }
 }
@@ -441,6 +447,7 @@ private struct VolumeButton: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 8)
         .onHover { isHovering = $0 }
         .help(isMuted ? L("取消静音") : L("音量"))
         .accessibilityLabel(isMuted ? L("取消静音") : L("音量"))
@@ -515,7 +522,7 @@ private struct VerticalVolumeSlider: View {
                 Circle()
                     .fill(Color.white)
                     .frame(width: 10, height: 10)
-                    .shadow(color: .black.opacity(0.35), radius: 2, y: 1)
+                    .shadow(color: theme.knobShadow, radius: 2, y: 1)
                     .offset(y: -(height - 10) * progress)
             }
             .frame(maxWidth: .infinity)

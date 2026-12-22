@@ -25,6 +25,7 @@ struct UpdatePillView: View {
                 capsule(Lf("%@ 可用", pill.version), symbol: "arrow.down.circle", filled: false)
             }
             .buttonStyle(.plain)
+            .themeFocusRing(cornerRadius: 12)
             .popover(isPresented: $isShowingMenu, arrowEdge: .bottom) {
                 ThemedMenuPanel(width: 200) {
                     ThemedMenuAction(
@@ -67,6 +68,7 @@ struct UpdatePillView: View {
                 )
             }
             .buttonStyle(.plain)
+            .themeFocusRing(cornerRadius: 12)
             .popover(isPresented: $isShowingMenu, arrowEdge: .bottom) {
                 ThemedMenuPanel(width: 180) {
                     ThemedMenuAction(
@@ -87,6 +89,7 @@ struct UpdatePillView: View {
                 capsule(Lf("重启以更新 %@", pill.version), symbol: "arrow.clockwise", filled: true)
             }
             .buttonStyle(.plain)
+            .themeFocusRing(cornerRadius: 12)
             .popover(isPresented: $isShowingMenu, arrowEdge: .bottom) {
                 ThemedMenuPanel(width: 200) {
                     ThemedMenuAction(
@@ -125,7 +128,7 @@ struct UpdatePillView: View {
         }
         .foregroundColor(filled ? theme.onAccent : theme.accentLight)
         .padding(.horizontal, 9)
-        .frame(height: 22)
+        .frame(height: 24)
         .background {
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {

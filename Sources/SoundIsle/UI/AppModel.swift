@@ -369,8 +369,12 @@ final class AppModel: ObservableObject {
         // list instead of leaving the sidebar and the page out of sync.
         if showsLyricsPage {
             listScrollTarget = currentTrack?.id
-            withAnimation(.easeOut(duration: 0.18)) {
+            if reduceMotionPreferred {
                 showsLyricsPage = false
+            } else {
+                withAnimation(.easeOut(duration: 0.18)) {
+                    showsLyricsPage = false
+                }
             }
         }
         switch newSelection {
@@ -1457,9 +1461,17 @@ final class AppModel: ObservableObject {
         if showsLyricsPage {
             listScrollTarget = currentTrack?.id
         }
-        withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+        if reduceMotionPreferred {
             showsLyricsPage.toggle()
+        } else {
+            withAnimation(.spring(response: 0.42, dampingFraction: 0.86)) {
+                showsLyricsPage.toggle()
+            }
         }
+    }
+
+    private var reduceMotionPreferred: Bool {
+        NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
 
     /// Switches to the mini player from anywhere in the UI. Every main

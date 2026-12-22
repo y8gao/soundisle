@@ -47,7 +47,7 @@ struct MiniPlayerView: View {
                         palette.backgroundMiddle
                         ArtworkBackdrop(
                             url: artworkURL,
-                            blurRadius: 16,
+                            blurRadius: 8,
                             overscan: 1.3
                         )
                     } else {
@@ -115,7 +115,7 @@ struct MiniPlayerView: View {
                 .allowsHitTesting(false)
 
             HStack(spacing: 2) {
-                MiniButton(icon: Icons.symbol("backward.end", size: 13), size: 22, help: L("上一首")) {
+                MiniButton(icon: Icons.symbol("backward.end", size: 13), size: 24, help: L("上一首")) {
                     model.previous()
                 }
                 MiniButton(
@@ -125,12 +125,12 @@ struct MiniPlayerView: View {
                 ) {
                     model.togglePlayPause()
                 }
-                MiniButton(icon: Icons.symbol("forward.end", size: 13), size: 22, help: L("下一首")) {
+                MiniButton(icon: Icons.symbol("forward.end", size: 13), size: 24, help: L("下一首")) {
                     model.next()
                 }
                 MiniButton(
                     icon: Icons.lyrics(),
-                    size: 22,
+                    size: 24,
                     help: model.isLyricsVisible ? L("隐藏歌词") : L("显示歌词"),
                     isActive: model.isLyricsVisible
                 ) {
@@ -138,7 +138,7 @@ struct MiniPlayerView: View {
                 }
                 MiniButton(
                     icon: Icons.symbol("rectangle.expand.vertical", size: 14),
-                    size: 22,
+                    size: 24,
                     help: L("展开主窗口")
                 ) {
                     onExpand()
@@ -275,6 +275,7 @@ private struct MiniButton: View {
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
+        .themeFocusRing(cornerRadius: 8)
         .onHover { isHovering = $0 }
         .help(help)
         .accessibilityLabel(help)

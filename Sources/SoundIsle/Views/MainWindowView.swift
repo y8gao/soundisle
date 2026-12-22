@@ -1,5 +1,4 @@
 import AppKit
-import ImageIO
 import SoundIsleCore
 import SwiftUI
 import UniformTypeIdentifiers
@@ -79,7 +78,7 @@ struct MainWindowView: View {
         }
         .background(WindowConfigurator(model: model))
         .onAppear { model.start() }
-        .animation(.easeOut(duration: 0.18), value: model.appNotice?.id)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: model.appNotice?.id)
         .onChange(of: model.searchFocusRequest) { _ in
             searchFocused = true
         }
@@ -151,9 +150,10 @@ struct MainWindowView: View {
                         .font(.system(size: 12))
                         .foregroundColor(palette.text)
                         .focused($searchFocused)
+                        .accessibilityLabel(L("搜索歌曲、歌手、专辑"))
                 }
                 .padding(.horizontal, 9)
-                .frame(width: 220, height: 26)
+                .frame(minWidth: 160, maxWidth: 220, minHeight: 26, maxHeight: 26)
                 .background(palette.raisedFill, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
@@ -171,6 +171,7 @@ struct MainWindowView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .themeFocusRing(cornerRadius: 8)
                 .help(L("设置"))
                 .accessibilityLabel(L("设置"))
             }
@@ -358,48 +359,39 @@ private struct WindowConfigurator: NSViewRepresentable {
 struct ArtworkBackdrop: View {
     @Environment(\.theme) private var theme
     let url: URL
-    /// The blur is tuned per surface: a full window can carry 70pt, while a
-    /// 66pt mini capsule needs a much tighter radius or the artwork becomes a
-    /// flat colour.
-    var blurRadius: CGFloat = 70
+    /// Blur radius in the cached thumbnail's pixels. The full window uses 20
+    /// and the mini capsule uses 8; the thumbnail is upscaled, so the display
+    /// blur stays soft without touching a full-resolution image.
+    var blurRadius: CGFloat = 20
     var overscan: CGFloat = 1.18
-    /// Average colour of the cover, sampled off the main thread. Until it is
-    /// known the cover stays hidden so a bright cover can never flash over
+    /// Downsampled, pre-blurred cover plus its average colour. Until it is
+    /// ready the cover stays hidden so a bright cover can never flash over
     /// light text without its contrast veil.
-    @State private var coverColor: ThemeRGB?
+    @State private var resource: ArtworkBackdropResource?
 
     var body: some View {
         let coverOpacity = 0.80
         ZStack {
-            AsyncImage(
-                url: url,
-                transaction: Transaction(animation: .easeOut(duration: 0.3))
-            ) { phase in
-                if let image = phase.image {
-                    image
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                } else {
-                    Color.clear
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
-            .blur(radius: blurRadius)
-            .scaleEffect(overscan)
-            .opacity(coverColor == nil ? 0 : coverOpacity)
+            if let resource {
+                Image(decorative: resource.image, scale: 1)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                    .scaleEffect(overscan)
+                    .opacity(coverOpacity)
 
-            if let coverColor,
-               let base = theme.backgroundMiddle.themeRGB,
-               let veil = theme.backgroundTop.themeRGB {
-                let alpha = ArtworkBackdropContrast.scrimAlpha(
-                    cover: coverColor,
-                    base: base,
-                    veil: veil,
-                    coverOpacity: coverOpacity,
-                    isDark: theme.isDark
-                )
-                theme.backgroundTop.opacity(alpha)
+                if let base = theme.backgroundMiddle.themeRGB,
+                   let veil = theme.backgroundTop.themeRGB {
+                    let alpha = ArtworkBackdropContrast.scrimAlpha(
+                        cover: resource.average,
+                        base: base,
+                        veil: veil,
+                        coverOpacity: coverOpacity,
+                        isDark: theme.isDark
+                    )
+                    theme.backgroundTop.opacity(alpha)
+                }
             }
 
             LinearGradient(
@@ -419,68 +411,15 @@ struct ArtworkBackdrop: View {
                 endRadius: 420
             )
         }
-        .task(id: url) {
-            coverColor = nil
-            let sampled = await Task.detached(priority: .utility) {
-                ArtworkAverageColor.sample(url: url)
+        .task(id: "\(url.path)|\(blurRadius)") {
+            resource = nil
+            let loaded = await Task.detached(priority: .utility) {
+                ArtworkCache.shared.backdrop(url: url, blurRadius: Double(blurRadius))
             }.value
             guard !Task.isCancelled else { return }
-            coverColor = sampled ?? ThemeRGB(red: 0.5, green: 0.5, blue: 0.5)
+            resource = loaded
         }
         .allowsHitTesting(false)
     }
 }
 
-/// Average sRGB colour of an artwork file from a tiny ImageIO thumbnail.
-private enum ArtworkAverageColor {
-    static func sample(url: URL) -> ThemeRGB? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        let options: [CFString: Any] = [
-            kCGImageSourceCreateThumbnailFromImageAlways: true,
-            kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 32,
-        ]
-        guard let thumbnail = CGImageSourceCreateThumbnailAtIndex(
-            source,
-            0,
-            options as CFDictionary
-        ) else { return nil }
-
-        let side = 8
-        var pixels = [UInt8](repeating: 0, count: side * side * 4)
-        let drawn = pixels.withUnsafeMutableBytes { raw -> Bool in
-            guard let context = CGContext(
-                data: raw.baseAddress,
-                width: side,
-                height: side,
-                bitsPerComponent: 8,
-                bytesPerRow: side * 4,
-                space: CGColorSpaceCreateDeviceRGB(),
-                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-            ) else { return false }
-            context.interpolationQuality = .medium
-            context.draw(thumbnail, in: CGRect(x: 0, y: 0, width: side, height: side))
-            return true
-        }
-        guard drawn else { return nil }
-
-        var red = 0.0
-        var green = 0.0
-        var blue = 0.0
-        var count = 0.0
-        for index in stride(from: 0, to: pixels.count, by: 4) {
-            let alpha = Double(pixels[index + 3]) / 255
-            guard alpha > 0.01 else { continue }
-            red += Double(pixels[index]) / 255
-            green += Double(pixels[index + 1]) / 255
-            blue += Double(pixels[index + 2]) / 255
-            count += 1
-        }
-        guard count > 0 else { return nil }
-        return ThemeRGB(
-            red: min(red / count, 1),
-            green: min(green / count, 1),
-            blue: min(blue / count, 1)
-        )
-    }
-}
