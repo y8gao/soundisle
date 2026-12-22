@@ -364,11 +364,14 @@ final class AppModel: ObservableObject {
         selection = newSelection
         selectedTrackIDs = []
         selectionAnchorID = nil
+        // Every sidebar section locates the playing track when it belongs to
+        // the list the user just chose; the list checks membership before
+        // scrolling (and clears the target when it is filtered out).
+        listScrollTarget = currentTrack?.id
         // The lyrics page is a detail view of the current track. Choosing a
         // library section from the sidebar is navigation, so return to the
         // list instead of leaving the sidebar and the page out of sync.
         if showsLyricsPage {
-            listScrollTarget = currentTrack?.id
             if reduceMotionPreferred {
                 showsLyricsPage = false
             } else {
