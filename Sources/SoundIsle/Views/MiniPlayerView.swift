@@ -250,6 +250,7 @@ private struct MiniProgressLineView: View {
 
 private struct MiniButton: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let icon: Image
     let size: CGFloat
     let help: String
@@ -277,6 +278,8 @@ private struct MiniButton: View {
         .buttonStyle(.plain)
         .themeFocusRing(cornerRadius: 8)
         .onHover { isHovering = $0 }
+        .animation(reduceMotion ? nil : .themeHover, value: isHovering)
+        .animation(reduceMotion ? nil : .themeHover, value: isActive)
         .help(help)
         .accessibilityLabel(help)
     }

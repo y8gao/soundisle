@@ -213,6 +213,12 @@ extension View {
     }
 }
 
+extension Animation {
+    /// One hover curve for every interactive surface: sidebar rows, player
+    /// bar controls, lyric page buttons, menu rows and mini player controls.
+    static let themeHover = Animation.easeOut(duration: 0.14)
+}
+
 // MARK: - Artwork backdrop contrast
 
 /// Keeps the cover artwork behind the window from dragging the background

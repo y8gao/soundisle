@@ -80,7 +80,7 @@ struct LyricsOverlayView: View {
                     // of covering the second line.
                     .padding(.bottom, showsHoverChrome ? 46 : 0)
                     .scaleEffect(showsHoverChrome ? 0.88 : 1, anchor: .center)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: showsHoverChrome)
+                    .animation(reduceMotion ? nil : .themeHover, value: showsHoverChrome)
 
                 if !model.isLyricsLocked {
                     controls
@@ -91,9 +91,9 @@ struct LyricsOverlayView: View {
             .contentShape(shape)
             .contextMenu { lyricsMenu }
             .onHover { isHovering = $0 }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: showsHoverChrome)
+            .animation(reduceMotion ? nil : .themeHover, value: showsHoverChrome)
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: showsGlass)
+        .animation(reduceMotion ? nil : .themeHover, value: showsGlass)
         .soundIsleTheme(palette)
         .onChange(of: model.library.settings.lyricsOpacity) { opacity = $0 }
         .onChange(of: model.library.settings.lyricsOutline) { outline = $0 }
@@ -309,7 +309,7 @@ struct LyricsOverlayView: View {
         }
         .opacity(showsHoverChrome ? 1 : 0)
         .allowsHitTesting(showsHoverChrome)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: showsHoverChrome)
+        .animation(reduceMotion ? nil : .themeHover, value: showsHoverChrome)
     }
 
     /// Previous / play-pause / next, identical in the unlocked bar and the

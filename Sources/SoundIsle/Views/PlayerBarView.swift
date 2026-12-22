@@ -292,7 +292,7 @@ private struct PlayerProgressLine: View {
                     .position(x: knobX, y: band / 2)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: active)
+            .animation(reduceMotion ? nil : .themeHover, value: active)
             .contentShape(Rectangle())
             .onHover { hovering in
                 isHovering = hovering
@@ -390,6 +390,7 @@ private struct MainSpectrumView: View {
 
 private struct PlayerIconButton: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let icon: Image
     let size: CGFloat
     var isActive = false
@@ -416,6 +417,8 @@ private struct PlayerIconButton: View {
         .buttonStyle(.plain)
         .themeFocusRing(cornerRadius: 8)
         .onHover { isHovering = $0 }
+        .animation(reduceMotion ? nil : .themeHover, value: isHovering)
+        .animation(reduceMotion ? nil : .themeHover, value: isActive)
     }
 }
 
@@ -425,6 +428,7 @@ private struct PlayerIconButton: View {
 /// `lastVolume` makes mute reversible without a second persisted field.
 private struct VolumeButton: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Binding var volume: Double
 
     @State private var isPresented = false
@@ -449,6 +453,8 @@ private struct VolumeButton: View {
         .buttonStyle(.plain)
         .themeFocusRing(cornerRadius: 8)
         .onHover { isHovering = $0 }
+        .animation(reduceMotion ? nil : .themeHover, value: isHovering)
+        .animation(reduceMotion ? nil : .themeHover, value: isPresented)
         .help(isMuted ? L("取消静音") : L("音量"))
         .accessibilityLabel(isMuted ? L("取消静音") : L("音量"))
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {

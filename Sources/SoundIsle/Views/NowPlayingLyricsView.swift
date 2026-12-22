@@ -80,7 +80,7 @@ struct NowPlayingLyricsView: View {
             .buttonStyle(.plain)
             .themeFocusRing(cornerRadius: 14)
             .onHover { isHoveringBack = $0 }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isHoveringBack)
+            .animation(reduceMotion ? nil : .themeHover, value: isHoveringBack)
             .help(L("返回歌曲列表"))
             .accessibilityLabel(L("返回列表"))
 
@@ -108,7 +108,7 @@ struct NowPlayingLyricsView: View {
                 .buttonStyle(.plain)
                 .themeFocusRing(cornerRadius: 20)
                 .onHover { isHoveringCover = $0 }
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: isHoveringCover)
+                .animation(reduceMotion ? nil : .themeHover, value: isHoveringCover)
                 .help(L("返回歌曲列表"))
                 .accessibilityLabel(L("专辑封面，点击返回歌曲列表"))
 
@@ -173,7 +173,7 @@ struct NowPlayingLyricsView: View {
         .buttonStyle(.plain)
         .themeFocusRing(cornerRadius: 12)
         .onHover { isHoveringSource = $0 }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: isHoveringSource)
+        .animation(reduceMotion ? nil : .themeHover, value: isHoveringSource)
         .fixedSize()
         .popover(isPresented: $isShowingSourceMenu, arrowEdge: .bottom) {
             ThemedMenuPanel(width: 190) { lyricsMenu }
@@ -480,7 +480,7 @@ private struct LyricLineRow: View {
                 .foregroundColor(theme.accent.opacity(isCurrent ? 0.55 : 0.40))
                 .frame(width: 16, height: 18)
                 .opacity(isHovering ? 1 : 0)
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovering)
+                .animation(reduceMotion ? nil : .themeHover, value: isHovering)
         } else {
             Color.clear.frame(width: 16, height: 18)
         }

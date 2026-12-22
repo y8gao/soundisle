@@ -421,6 +421,7 @@ private final class TrackKeyFocus {
 
 private struct TrackRow: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let track: Track
     let index: Int
     let isCurrent: Bool
@@ -503,6 +504,8 @@ private struct TrackRow: View {
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
         .onHover { isHovering = $0 }
+        .animation(reduceMotion ? nil : .themeHover, value: isHovering)
+        .animation(reduceMotion ? nil : .themeHover, value: isFocused)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityText)
         .accessibilityAddTraits(.isButton)

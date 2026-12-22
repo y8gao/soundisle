@@ -280,7 +280,7 @@ struct SidebarView: View {
                 hoveredRowKey = nil
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: hoveredRowKey == hoverKey)
+        .animation(reduceMotion ? nil : .themeHover, value: hoveredRowKey == hoverKey)
     }
 }
 
@@ -347,8 +347,8 @@ private struct FolderRow: View {
         )
         .contentShape(Rectangle())
         .onHover { isHovering = $0 }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isHovering)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.12), value: isFocused)
+        .animation(reduceMotion ? nil : .themeHover, value: isHovering)
+        .animation(reduceMotion ? nil : .themeHover, value: isFocused)
         .help(path)
     }
 

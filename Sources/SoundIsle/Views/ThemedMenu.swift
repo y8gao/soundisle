@@ -41,6 +41,7 @@ struct ThemedMenuPanel<Content: View>: View {
 /// only thing that does, so the panel stays quiet until it is used.
 struct ThemedMenuAction: View {
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let symbol: String
     let title: String
@@ -85,6 +86,7 @@ struct ThemedMenuAction: View {
         .buttonStyle(.plain)
         .disabled(!isEnabled)
         .onHover { isHovering = $0 }
+        .animation(reduceMotion ? nil : .themeHover, value: isHovering)
     }
 }
 
