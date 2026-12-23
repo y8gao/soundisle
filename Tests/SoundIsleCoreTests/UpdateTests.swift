@@ -131,6 +131,19 @@ final class UpdateServiceTests: XCTestCase {
         XCTAssertEqual(seen, [UpdateService.manifestURL.absoluteString, UpdateService.githubURL.absoluteString])
     }
 
+    func testUpdateRequestsBypassCachedResponses() async {
+        MockURLProtocol.handler = { request in
+            XCTAssertEqual(request.cachePolicy, .reloadIgnoringLocalCacheData)
+            XCTAssertEqual(request.value(forHTTPHeaderField: "Cache-Control"), "no-cache")
+            let body = #"{"version":"9.9.9"}"#
+            return (HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, Data(body.utf8))
+        }
+        let service = UpdateService(current: AppVersion("0.7.2")!, session: session())
+        guard case .update = await service.check() else {
+            return XCTFail("expected an update")
+        }
+    }
+
     func testReportsFailureWhenEverySourceFails() async {
         MockURLProtocol.handler = { request in
             (HTTPURLResponse(url: request.url!, statusCode: 503, httpVersion: nil, headerFields: nil)!, Data())

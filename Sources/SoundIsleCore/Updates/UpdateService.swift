@@ -62,8 +62,13 @@ public struct UpdateService {
 
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
+        // Update checks must always reach the network: the site mirror used
+        // to serve latest.json with a year-long immutable cache, which left
+        // clients stuck reporting the previous release forever.
+        request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("SoundIsle/\(current.raw)", forHTTPHeaderField: "User-Agent")
         request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
 
         do {
             let (data, response) = try await session.data(for: request)
